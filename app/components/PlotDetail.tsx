@@ -63,8 +63,16 @@ export default function PlotDetail({ plot }: PlotDetailProps) {
     // Helpers
     const baseUrl = "https://api.propertydronerealty.com";
 
+    const toImgString = (img: any): string => {
+        if (typeof img === 'string') return img;
+        if (img && typeof img === 'object') return img.url || img.path || img.image || '';
+        return img == null ? '' : String(img);
+    };
+
     const getImages = (): string[] => {
-        if (Array.isArray(plot.images)) return plot.images;
+        if (Array.isArray(plot.images)) {
+            return plot.images.map(toImgString).map(s => s.trim()).filter(Boolean);
+        }
         if (typeof plot.images === 'string') return plot.images.split(',').map(s => s.trim()).filter(Boolean);
         return [];
     };
@@ -95,11 +103,23 @@ export default function PlotDetail({ plot }: PlotDetailProps) {
 
     const closeModal = () => setIsModalOpen(false);
 
-    const getImageUrl = (path: string) => {
-        if (!path) return demoimage.src;
-        if (path.startsWith('http')) return path;
-        const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    const getImageUrl = (path: any) => {
+        const p = toImgString(path).trim();
+        if (!p) return demoimage.src;
+        if (p.startsWith('http')) return p;
+        const cleanPath = p.startsWith('/') ? p : `/${p}`;
         return `${baseUrl}${cleanPath}`;
+    };
+
+    // Older plot images live under /uploads/others but DB paths say /uploads/properties
+    const handleImgError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+        const img = e.target as HTMLImageElement;
+        if (img.src.includes('/uploads/properties/') && !img.dataset.fallback) {
+            img.dataset.fallback = '1';
+            img.src = img.src.replace('/uploads/properties/', '/uploads/others/');
+        } else {
+            img.src = demoimage.src;
+        }
     };
 
     // Video ID extractor
@@ -195,7 +215,7 @@ export default function PlotDetail({ plot }: PlotDetailProps) {
                                         alt={plot.title}
                                         className="object-cover w-full h-full cursor-pointer"
                                         onClick={() => openModal(mainImage)}
-                                        onError={(e) => { (e.target as HTMLImageElement).src = demoimage.src; }}
+                                        onError={handleImgError}
                                     />
                                     {plotImages.length > 1 && (
                                         <>
@@ -216,7 +236,7 @@ export default function PlotDetail({ plot }: PlotDetailProps) {
                                             className={`relative h-20 w-32 flex-shrink-0 cursor-pointer rounded-md overflow-hidden ${mainImage === index ? 'ring-2 ring-blue-900' : 'opacity-80'}`}
                                             onClick={() => { setMainImage(index); openModal(index); }}
                                         >
-                                            <img src={getImageUrl(img)} alt={`Thumbnail ${index}`} className="object-cover w-full h-full" onError={(e) => { (e.target as HTMLImageElement).src = demoimage.src; }} />
+                                            <img src={getImageUrl(img)} alt={`Thumbnail ${index}`} className="object-cover w-full h-full" onError={handleImgError} />
                                         </div>
                                     ))}
                                 </div>
@@ -387,7 +407,7 @@ export default function PlotDetail({ plot }: PlotDetailProps) {
                             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
                         </button>
                         <div className="relative w-full max-w-5xl h-full flex items-center justify-center">
-                            <img src={getImageUrl(plotImages[currentImageIndex])} className="max-h-full max-w-full object-contain" alt="Fullscreen" onError={(e) => { (e.target as HTMLImageElement).src = demoimage.src; }} />
+                            <img src={getImageUrl(plotImages[currentImageIndex])} className="max-h-full max-w-full object-contain" alt="Fullscreen" onError={handleImgError} />
                         </div>
                     </div>
                 )}

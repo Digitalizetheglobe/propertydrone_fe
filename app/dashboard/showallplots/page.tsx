@@ -13,6 +13,39 @@ export default function ShowAllPlots() {
     const [newImages, setNewImages] = useState<File[]>([]);
     const [previewNewImages, setPreviewNewImages] = useState<string[]>([]);
 
+    // Normalize plot.images (array of {path} objects, array of strings, or comma-separated string)
+    const getPlotImages = (plot: any): string[] => {
+        const raw = plot?.images;
+        let list: any[] = [];
+        if (Array.isArray(raw)) list = raw;
+        else if (typeof raw === 'string') list = raw.split(',');
+
+        return list.map(item => {
+            if (typeof item === 'string') return item.trim();
+            if (item && typeof item === 'object') {
+                return String(item.path || item.url || item.image || '').trim();
+            }
+            return '';
+        }).filter(Boolean);
+    };
+
+    const getFullImageUrl = (image: string): string => {
+        const clean = image.replace(/\\/g, '/');
+        if (/^https?:\/\//i.test(clean)) return clean;
+        return `https://api.propertydronerealty.com${clean.startsWith('/') ? '' : '/'}${clean}`;
+    };
+
+    // Older plot images were stored under /uploads/others but DB paths say /uploads/properties
+    const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+        const img = e.target as HTMLImageElement;
+        if (img.src.includes('/uploads/properties/') && !img.dataset.fallback) {
+            img.dataset.fallback = '1';
+            img.src = img.src.replace('/uploads/properties/', '/uploads/others/');
+        } else {
+            img.style.display = 'none';
+        }
+    };
+
     // Fetch plots
     const fetchPlots = async () => {
         try {
@@ -138,26 +171,20 @@ export default function ShowAllPlots() {
                             </p>
 
                             {/* Images */}
-                            {plot.images && Array.isArray(plot.images) && plot.images.length > 0 && (
+                            {getPlotImages(plot).length > 0 && (
                                 <div className="mt-4">
                                     <h4 className="text-lg font-semibold mb-2">Plot Images</h4>
                                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                                        {plot.images.map((imgObj: any, imgIndex: number) => {
-                                            const image = typeof imgObj === 'string' ? imgObj : imgObj?.path;
-                                            if (!image || typeof image !== 'string' || image === 'undefined' || image === 'null' || image.trim() === '') return null;
-
-                                            const cleanPath = image.replace(/\\/g, '/');
-                                            const finalPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-                                            const fullUrl = image.startsWith('http') ? image : `https://api.propertydronerealty.com${finalPath}`;
+                                        {getPlotImages(plot).map((image, imgIndex) => {
+                                            const fullUrl = getFullImageUrl(image);
 
                                             return (
-                                                <div key={imgIndex} className="relative h-32 border rounded overflow-hidden">
-                                                    <Image
+                                                <div key={imgIndex} className="relative h-32 border rounded overflow-hidden bg-gray-100">
+                                                    <img
                                                         src={fullUrl}
                                                         alt={`${plot.title} - Image ${imgIndex + 1}`}
-                                                        fill
-                                                        sizes="(max-width: 768px) 100vw, 33vw"
-                                                        className="object-cover"
+                                                        className="w-full h-full object-cover"
+                                                        onError={handleImageError}
                                                     />
                                                 </div>
                                             );
@@ -271,26 +298,20 @@ export default function ShowAllPlots() {
                                         className="w-full p-2 border border-gray-300 rounded-md bg-white"
                                     />
                                     {/* Existing Images Display */}
-                                    {editingPlot.images && Array.isArray(editingPlot.images) && editingPlot.images.length > 0 && (
+                                    {getPlotImages(editingPlot).length > 0 && (
                                         <div className="mt-4">
                                             <p className="text-sm font-medium text-gray-700 mb-2">Existing Images:</p>
                                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
-                                                {editingPlot.images.map((img: any, index: number) => {
-                                                    const image = typeof img === 'string' ? img : img?.path;
-                                                    if (!image || typeof image !== 'string' || image === 'undefined' || image === 'null' || image.trim() === '') return null;
-
-                                                    const cleanPath = image.replace(/\\/g, '/');
-                                                    const finalPath = cleanPath.startsWith('/') ? cleanPath : `/${cleanPath}`;
-                                                    const fullUrl = image.startsWith('http') ? image : `https://api.propertydronerealty.com${finalPath}`;
+                                                {getPlotImages(editingPlot).map((image, index) => {
+                                                    const fullUrl = getFullImageUrl(image);
 
                                                     return (
                                                         <div key={`exist-${index}`} className="relative h-32 border rounded-md overflow-hidden bg-gray-100">
-                                                            <Image
+                                                            <img
                                                                 src={fullUrl}
                                                                 alt={`Existing ${index + 1}`}
-                                                                fill
-                                                                sizes="(max-width: 768px) 100vw, 33vw"
-                                                                style={{ objectFit: 'cover' }}
+                                                                className="w-full h-full object-cover"
+                                                                onError={handleImageError}
                                                             />
                                                         </div>
                                                     );

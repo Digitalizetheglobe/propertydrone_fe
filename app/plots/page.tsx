@@ -106,13 +106,24 @@ function PlotsContent() {
     };
 
     // Helper Functions
-    const getImageSource = (plot: Plot, index: number = 0) => {
-        let images: string[] = [];
+    const toImgString = (img: any): string => {
+        if (typeof img === 'string') return img;
+        if (img && typeof img === 'object') return img.url || img.path || img.image || '';
+        return img == null ? '' : String(img);
+    };
+
+    const getPlotImages = (plot: Plot): string[] => {
         if (typeof plot.images === 'string') {
-            images = plot.images.split(',').map(s => s.trim()).filter(Boolean);
-        } else if (Array.isArray(plot.images)) {
-            images = plot.images;
+            return plot.images.split(',').map(s => s.trim()).filter(Boolean);
         }
+        if (Array.isArray(plot.images)) {
+            return plot.images.map(toImgString).map(s => s.trim()).filter(Boolean);
+        }
+        return [];
+    };
+
+    const getImageSource = (plot: Plot, index: number = 0) => {
+        const images = getPlotImages(plot);
 
         if (images.length > 0 && images[index]) {
             const img = images[index];
@@ -122,11 +133,18 @@ function PlotsContent() {
         return bg.src;
     };
 
-    const getImagesCount = (plot: Plot) => {
-        if (Array.isArray(plot.images)) return plot.images.length;
-        if (typeof plot.images === 'string') return plot.images.split(',').filter(Boolean).length;
-        return 0;
+    // Older plot images live under /uploads/others but DB paths say /uploads/properties
+    const handlePlotImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+        const img = e.target as HTMLImageElement;
+        if (img.src.includes('/uploads/properties/') && !img.dataset.fallback) {
+            img.dataset.fallback = '1';
+            img.src = img.src.replace('/uploads/properties/', '/uploads/others/');
+        } else if (img.src !== bg.src) {
+            img.src = bg.src;
+        }
     };
+
+    const getImagesCount = (plot: Plot) => getPlotImages(plot).length;
 
     const nextImage = (plotId: number, count: number, e?: React.MouseEvent) => {
         if (e) e.stopPropagation();
@@ -374,7 +392,7 @@ function PlotsContent() {
                                                             src={getImageSource(plot, activeImageIndexes[plot.id] || 0)}
                                                             alt={plot.title}
                                                             className={`absolute inset-0 w-full h-full object-cover ${hoveredCard === plot.id ? 'scale-105 transition-transform duration-700' : ''}`}
-                                                            onError={(e) => { const target = e.target as HTMLImageElement; if (target.src !== bg.src) target.src = bg.src; }}
+                                                            onError={handlePlotImageError}
                                                         />
 
                                                         {/* Image Navigation */}

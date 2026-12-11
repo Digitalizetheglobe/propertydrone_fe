@@ -190,6 +190,33 @@ useEffect(() => {
   const [modalImage, setModalImage] = useState<ImageType | null>(null);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isCarouselHovered, setIsCarouselHovered] = useState(false);
+  const [apiGalleryImages, setApiGalleryImages] = useState<ImageType[]>([]);
+
+  useEffect(() => {
+    const fetchGallery = async () => {
+      try {
+        const res = await fetch('https://api.propertydronerealty.com/api/gallery');
+        const data = await res.json();
+        const imgs: ImageType[] = [];
+        (Array.isArray(data) ? data : []).forEach((g: any) => {
+          const list = Array.isArray(g.images) ? g.images : [];
+          list.forEach((im: any) => {
+            const p = typeof im === 'string' ? im : (im?.path || im?.url || '');
+            if (p) {
+              const src = /^https?:\/\//i.test(p)
+                ? p
+                : `https://api.propertydronerealty.com${p.startsWith('/') ? '' : '/'}${p}`;
+              imgs.push({ id: imgs.length + 1, src, alt: g.title || 'Gallery image', size: 'small' });
+            }
+          });
+        });
+        setApiGalleryImages(imgs);
+      } catch (e) {
+        console.error('Error fetching gallery:', e);
+      }
+    };
+    fetchGallery();
+  }, []);
   
   const resetTimeout = () => {
     if (timeoutRef.current) {
@@ -911,6 +938,32 @@ useEffect(() => {
         )}
       </div>
       </div>
+
+        {apiGalleryImages.length > 0 && (
+          <section className="py-16 px-4 bg-white">
+            <div className="max-w-6xl mx-auto">
+              <h2 className="text-[#172747] text-4xl md:text-5xl font-light text-center mb-12 tracking-wider">
+                Gallery
+              </h2>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                {apiGalleryImages.map((img) => (
+                  <div
+                    key={img.id}
+                    className="relative aspect-square rounded-lg overflow-hidden cursor-pointer group bg-gray-100"
+                    onClick={() => setModalImage(img)}
+                  >
+                    <Image
+                      src={img.src}
+                      alt={img.alt}
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className="bg-[#0F1E3D] py-16 px-4">
       <div className="max-w-6xl mx-auto">

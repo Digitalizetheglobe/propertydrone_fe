@@ -15,7 +15,8 @@ import {
   faBriefcase,
   faUserTie,
   faFileAlt,
-  faFileVideo
+  faFileVideo,
+  faImage
 } from '@fortawesome/free-solid-svg-icons';
 import path from "path";
 
@@ -178,6 +179,12 @@ const sections = [
     path: "/dashboard/showallplots",
     icon: faBuilding,
     description: "View and manage all plot listings"
+  },
+  {
+    name: "Gallery",
+    path: "/dashboard/gallery",
+    icon: faImage,
+    description: "Upload and manage gallery images"
   },
 ];
 

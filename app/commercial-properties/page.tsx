@@ -24,7 +24,7 @@ interface CommercialProperty {
     builtUpArea: number;
     carpetArea: number;
     possession: string;
-    images: string[];
+    images: string[] | string;
     featured?: boolean;
     createdAt: string;
     amenities: string; // comma separated
@@ -164,13 +164,11 @@ function CommercialPropertiesContent() {
 
     // Helper for images
     const getDisplayImage = (p: CommercialProperty) => {
-        if (p.images && p.images.length > 0) {
-            const path = p.images[0];
-            if (path.startsWith('http')) return path;
-            // adjust path if needed, or assume full url / relative path correct
-            return path;
-        }
-        return bg;
+        const first = Array.isArray(p.images) ? p.images[0] : (typeof p.images === 'string' ? p.images.split(',')[0] : null);
+        const path = typeof first === 'string' ? first.trim()
+            : first && typeof first === 'object' ? String((first as any).url || (first as any).path || (first as any).image || '')
+            : '';
+        return path || bg.src;
     };
 
     return (
@@ -282,7 +280,7 @@ function CommercialPropertiesContent() {
                                                 {/* Image */}
                                                 {/* Use next/image properly or img for external urls if not configured */}
                                                 <img
-                                                    src={property.images && property.images.length > 0 ? property.images[0] : bg.src}
+                                                    src={getDisplayImage(property)}
                                                     alt={property.title || property.buildingName}
                                                     className="w-full h-full object-cover transition-transform duration-500 hover:scale-110"
                                                     onError={(e) => { (e.target as HTMLImageElement).src = bg.src; }}

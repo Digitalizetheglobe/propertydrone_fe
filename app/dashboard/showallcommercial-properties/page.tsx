@@ -2,17 +2,52 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import Link from "next/link";
-import { Edit, Trash2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+
+const API_BASE = "https://api.propertydronerealty.com";
 
 export default function ShowAllCommercialProperties() {
     const [properties, setProperties] = useState<any[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+    // Normalize images (array of {path} objects, array of strings, or comma-separated string)
+    const getPropertyImages = (prop: any): string[] => {
+        const raw = prop?.images;
+        let list: any[] = [];
+        if (Array.isArray(raw)) list = raw;
+        else if (typeof raw === 'string') list = raw.split(',');
+
+        return list.map(item => {
+            if (typeof item === 'string') return item.trim();
+            if (item && typeof item === 'object') {
+                return String(item.path || item.url || item.image || '').trim();
+            }
+            return '';
+        }).filter(Boolean);
+    };
+
+    const getFullImageUrl = (image: string): string => {
+        const clean = image.replace(/\\/g, '/');
+        if (/^https?:\/\//i.test(clean)) return clean;
+        return `${API_BASE}${clean.startsWith('/') ? '' : '/'}${clean}`;
+    };
+
+    const handleImageError = (e: React.SyntheticEvent<HTMLImageElement>) => {
+        const img = e.target as HTMLImageElement;
+        if (img.src.includes('/uploads/commercial-properties/') && !img.dataset.fallback) {
+            img.dataset.fallback = '1';
+            img.src = img.src.replace('/uploads/commercial-properties/', '/uploads/others/');
+        } else {
+            img.style.display = 'none';
+        }
+    };
+
+    // Fetch properties
     const fetchProperties = async () => {
         try {
             setLoading(true);
-            const response = await axios.get("https://api.propertydronerealty.com/api/commercial-properties");
+            const response = await axios.get(`${API_BASE}/api/commercial-properties`);
             setProperties(response.data);
         } catch (err: any) {
             setError(err.message || "Failed to fetch properties");
@@ -25,13 +60,14 @@ export default function ShowAllCommercialProperties() {
         fetchProperties();
     }, []);
 
+    // Delete property
     const handleDelete = async (id: number) => {
         if (!confirm("Are you sure you want to delete this property?")) return;
         try {
-            await axios.delete(`https://api.propertydronerealty.com/api/commercial-properties/${id}`);
-            setProperties(properties.filter((p) => p.id !== id));
+            await axios.delete(`${API_BASE}/api/commercial-properties/${id}`);
+            setProperties(properties.filter((prop) => prop.id !== id));
         } catch (err: any) {
-            alert("Failed to delete: " + err.message);
+            alert("Failed to delete property: " + err.message);
         }
     };
 
@@ -42,51 +78,85 @@ export default function ShowAllCommercialProperties() {
         <div className="container mx-auto p-6">
             <div className="flex justify-between items-center mb-6">
                 <h1 className="text-2xl font-bold">All Commercial Properties</h1>
-                <Link href="/dashboard/add-commercial-properties" className="bg-[#172747] text-white px-4 py-2 rounded hover:bg-opacity-90 flex items-center gap-2">
-                    <Plus size={18} /> Add Property
+                <Link href="/dashboard/add-commercial-properties" className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 transition">
+                    <Plus size={18} className="inline mr-1" /> Add Property
                 </Link>
             </div>
 
-            <div className="overflow-x-auto bg-white shadow-md rounded-lg">
-                <table className="min-w-full divide-y divide-gray-200">
-                    <thead className="bg-gray-50">
-                        <tr>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">ID</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Type</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Title/Building</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Location</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price/SqFt</th>
-                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                        </tr>
-                    </thead>
-                    <tbody className="bg-white divide-y divide-gray-200">
-                        {properties.map((prop) => (
-                            <tr key={prop.id} className="hover:bg-gray-50">
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{prop.id}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">{prop.propertyType}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{prop.title || prop.buildingName || '-'}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{prop.location}</td>
-                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{prop.pricePerSqFt}</td>
-                                <td className="px-6 py-4 whitespace-nowrap">
-                                    <span className={`px-2 inline-flex text-xs leading-5 font-semibold rounded-full ${prop.propertyStatus === 'Available' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
-                                        }`}>
-                                        {prop.propertyStatus}
-                                    </span>
-                                </td>
-                                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                                    <Link href={`/dashboard/add-commercial-properties?id=${prop.id}`} className="text-indigo-600 hover:text-indigo-900 mr-4">
-                                        <Edit size={18} />
-                                    </Link>
-                                    <button onClick={() => handleDelete(prop.id)} className="text-red-600 hover:text-red-900">
-                                        <Trash2 size={18} />
-                                    </button>
-                                </td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+            {/* Cards Layout */}
+            {properties.length === 0 ? (
+                <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg p-4">
+                    No commercial properties found.
+                </div>
+            ) : (
+                <div className="grid grid-cols-1 gap-6">
+                    {properties.map((prop) => (
+                        <div key={prop.id} className="bg-white shadow-lg rounded-lg p-6 transition-all hover:shadow-xl">
+                            <h3 className="text-2xl font-bold">{prop.title || prop.buildingName || 'N/A'}</h3>
+                            <p className="text-gray-600">
+                                {prop.location || 'N/A'}{prop.city ? `, ${prop.city}` : ''}
+                            </p>
+
+                            {/* Images */}
+                            {getPropertyImages(prop).length > 0 && (
+                                <div className="mt-4">
+                                    <h4 className="text-lg font-semibold mb-2">Property Images</h4>
+                                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                                        {getPropertyImages(prop).map((image, imgIndex) => {
+                                            const fullUrl = getFullImageUrl(image);
+
+                                            return (
+                                                <div key={imgIndex} className="relative h-32 border rounded overflow-hidden bg-gray-100">
+                                                    <img
+                                                        src={fullUrl}
+                                                        alt={`${prop.title || prop.buildingName} - Image ${imgIndex + 1}`}
+                                                        className="w-full h-full object-cover"
+                                                        onError={handleImageError}
+                                                    />
+                                                </div>
+                                            );
+                                        })}
+                                    </div>
+                                </div>
+                            )}
+
+                            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 mt-4">
+                                <p><strong>Listing ID:</strong> {prop.listingId || 'N/A'}</p>
+                                <p><strong>Building:</strong> {prop.buildingName || 'N/A'}</p>
+                                <p><strong>Unit:</strong> {prop.unitNumber || 'N/A'}</p>
+                                <p><strong>Floor:</strong> {prop.floor || 'N/A'}</p>
+                                <p><strong>Type:</strong> {prop.propertyType || 'N/A'}</p>
+                                <p><strong>Status:</strong> {prop.propertyStatus || 'N/A'}</p>
+                                <p><strong>Built-up Area:</strong> {prop.builtUpArea ? `${prop.builtUpArea} sq.ft` : 'N/A'}</p>
+                                <p><strong>Carpet Area:</strong> {prop.carpetArea ? `${prop.carpetArea} sq.ft` : 'N/A'}</p>
+                                <p><strong>Car Parking:</strong> {prop.reservedCarParking ?? 'N/A'}</p>
+                                <p><strong>2-Wheeler Parking:</strong> {prop.reserved2WheelerParking ?? 'N/A'}</p>
+                                <p><strong>Price/SqFt:</strong> {prop.pricePerSqFt ? `₹${prop.pricePerSqFt}` : 'N/A'}</p>
+                                <p><strong>Total Price:</strong> {prop.totalPrice ? `₹${prop.totalPrice}` : 'N/A'}</p>
+                                <p><strong>Possession:</strong> {prop.possession || 'N/A'}</p>
+                                <p><strong>Posted By:</strong> {prop.postedBy || 'N/A'}</p>
+                            </div>
+
+                            {prop.slug && <p className="mt-4 text-sm text-gray-500"><strong>Slug:</strong> {prop.slug}</p>}
+
+                            <div className="flex justify-end gap-4 mt-6">
+                                <button
+                                    onClick={() => handleDelete(prop.id)}
+                                    className="text-red-600 hover:text-red-800"
+                                >
+                                    Delete
+                                </button>
+                                <Link
+                                    href={`/dashboard/add-commercial-properties?id=${prop.id}`}
+                                    className="bg-blue-500 text-white px-4 py-2 rounded hover:bg-blue-700 transition-colors"
+                                >
+                                    Edit
+                                </Link>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+            )}
         </div>
     );
 }

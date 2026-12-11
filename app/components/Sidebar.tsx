@@ -19,6 +19,7 @@ import {
   faFileAlt,
   faFileVideo,
   faStar,
+  faImage,
 } from '@fortawesome/free-solid-svg-icons';
 
 const sections = [
@@ -28,6 +29,7 @@ const sections = [
   { name: "Saved Properties", path: "/dashboard/savedproperty", icon: faFileCirclePlus },
   { name: "Web Users", path: "/dashboard/webusers", icon: faUserTie },
   { name: "Testimonials", path: "/dashboard/testimonials", icon: faAddressCard },
+  { name: "Gallery", path: "/dashboard/gallery", icon: faImage },
   { name: "Property Detail", path: "/dashboard/propertydetail", icon: faBuilding },
   { name: "Add Property", path: "/dashboard/propertyform", icon: faBuildingCircleArrowRight },
   { name: "Contact Detail", path: "/dashboard/contactdetail", icon: faAddressCard },

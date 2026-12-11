@@ -31,6 +31,17 @@ interface CommercialProperty {
         conferenceRoom: boolean;
         pantry: boolean;
         airConditioning: boolean;
+        units?: {
+            unitNumber?: string;
+            floor?: string;
+            builtUpArea?: number | string;
+            carpetArea?: number | string;
+            reservedCarParking?: number | string;
+            reserved2WheelerParking?: number | string;
+            pricePerSqFt?: number | string;
+            totalPrice?: number | string;
+        }[];
+        highlights?: string[];
     };
     pricePerSqFt: number;
     totalPrice: number;
@@ -46,6 +57,7 @@ interface CommercialProperty {
     contact?: {
         name: string;
         mobile: string;
+        contacts?: { name: string; mobile: string }[];
     };
     demo1?: string;
     demo2?: string;
@@ -70,8 +82,16 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
     // Helpers
     const baseUrl = "https://api.propertydronerealty.com";
 
+    const toImgString = (img: any): string => {
+        if (typeof img === 'string') return img;
+        if (img && typeof img === 'object') return img.url || img.path || img.image || '';
+        return img == null ? '' : String(img);
+    };
+
     const getImages = (): string[] => {
-        if (Array.isArray(property.images)) return property.images;
+        if (Array.isArray(property.images)) {
+            return property.images.map(toImgString).map(s => s.trim()).filter(Boolean);
+        }
         if (typeof property.images === 'string') return property.images.split(',').map(s => s.trim()).filter(Boolean);
         return [];
     };
@@ -102,10 +122,11 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
 
     const closeModal = () => setIsModalOpen(false);
 
-    const getImageUrl = (path: string) => {
-        if (!path) return demoimage.src;
-        if (path.startsWith('http')) return path;
-        const cleanPath = path.startsWith('/') ? path : `/${path}`;
+    const getImageUrl = (path: any) => {
+        const p = toImgString(path).trim();
+        if (!p) return demoimage.src;
+        if (p.startsWith('http')) return p;
+        const cleanPath = p.startsWith('/') ? p : `/${p}`;
         return `${baseUrl}${cleanPath}`;
     };
 
@@ -122,7 +143,8 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
         return '';
     };
 
-    const youtubeVideoId = getYouTubeVideoId(property.videoUrl);
+    const firstUrl = (value?: string) => (value ? value.split(',')[0].trim() : '');
+    const youtubeVideoId = getYouTubeVideoId(firstUrl(property.videoUrl));
 
     useEffect(() => {
         if (property.reraNumber) {
@@ -134,7 +156,7 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
     const handleCopy = async () => {
         if (!property.reraNumber) return;
         try {
-            await navigator.clipboard.writeText(property.reraNumber);
+            await navigator.clipboard.writeText(firstUrl(property.reraNumber));
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         } catch (err) { }
@@ -161,6 +183,15 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
     const amenitiesList = typeof property.amenities === 'string'
         ? property.amenities.split(',').filter(Boolean)
         : Array.isArray(property.amenities) ? property.amenities : [];
+
+    const unitsList = Array.isArray(property.furnishedDetails?.units) ? property.furnishedDetails.units : [];
+    const highlightsList = Array.isArray(property.furnishedDetails?.highlights)
+        ? property.furnishedDetails.highlights
+        : [property.demo1, property.demo2, property.demo3, property.demo4].filter(Boolean) as string[];
+    const contactList = [
+        { name: property.contact?.name, mobile: property.contact?.mobile },
+        ...(property.contact?.contacts || [])
+    ].filter(c => c.name || c.mobile) as { name: string; mobile: string }[];
 
     return (
         <>
@@ -303,6 +334,41 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
                                 </div>
                             </div>
 
+                            {/* Units */}
+                            {unitsList.length > 0 && (
+                                <div className="bg-white rounded-xl shadow-lg p-8 border border-gray-100">
+                                    <h2 className="text-2xl font-bold text-[#172747] mb-6 border-b pb-2">Units</h2>
+                                    <div className="overflow-x-auto">
+                                        <table className="w-full text-sm">
+                                            <thead>
+                                                <tr className="text-left text-gray-500 border-b">
+                                                    <th className="py-2 pr-4">Unit</th>
+                                                    <th className="py-2 pr-4">Floor</th>
+                                                    <th className="py-2 pr-4">Built-up</th>
+                                                    <th className="py-2 pr-4">Carpet</th>
+                                                    <th className="py-2 pr-4">Parking</th>
+                                                    <th className="py-2 pr-4">Price/sq.ft</th>
+                                                    <th className="py-2">Total</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {unitsList.map((unit, idx) => (
+                                                    <tr key={idx} className="border-b border-dashed">
+                                                        <td className="py-2 pr-4 font-semibold">{unit.unitNumber || '-'}</td>
+                                                        <td className="py-2 pr-4">{unit.floor || '-'}</td>
+                                                        <td className="py-2 pr-4">{unit.builtUpArea || '-'} sq.ft</td>
+                                                        <td className="py-2 pr-4">{unit.carpetArea || '-'} sq.ft</td>
+                                                        <td className="py-2 pr-4">{unit.reservedCarParking || 0} Car / {unit.reserved2WheelerParking || 0} 2W</td>
+                                                        <td className="py-2 pr-4">₹{unit.pricePerSqFt || '-'}</td>
+                                                        <td className="py-2 font-semibold">₹{unit.totalPrice || '-'}</td>
+                                                    </tr>
+                                                ))}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            )}
+
                             {/* Description */}
                             <div className="bg-white rounded-xl shadow-lg p-8 border border-gray-100">
                                 <h2 className="text-2xl font-bold text-[#172747] mb-4">Description</h2>
@@ -324,6 +390,21 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
                                     {amenitiesList.length === 0 && <span className="text-gray-500 italic">No specific amenities listed.</span>}
                                 </div>
                             </div>
+
+                            {/* Highlights */}
+                            {highlightsList.length > 0 && (
+                                <div className="bg-white rounded-xl shadow-lg p-8 border border-gray-100">
+                                    <h2 className="text-2xl font-bold text-[#172747] mb-6">Highlights</h2>
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        {highlightsList.map((highlight, idx) => (
+                                            <div key={idx} className="flex items-center text-gray-700">
+                                                <CheckCircle className="text-green-500 mr-2" size={18} />
+                                                {highlight}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
 
                             {/* Video */}
                             {youtubeVideoId && (
@@ -347,7 +428,7 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
                                     <h2 className="text-2xl font-bold text-[#172747] flex items-center gap-2"><MapPin /> Location Map</h2>
                                     <button
                                         onClick={() => {
-                                            setMapUrl(property.googleMapUrl || `https://www.google.com/maps/search/?api=1&query=${property.location}+${property.city}`);
+                                            setMapUrl(firstUrl(property.googleMapUrl) || `https://www.google.com/maps/search/?api=1&query=${property.location}+${property.city}`);
                                             setShowMapPopup(true);
                                         }}
                                         className="text-blue-600 hover:text-blue-800 font-semibold text-sm"
@@ -413,6 +494,19 @@ export default function CommercialPropertyDetail({ property }: CommercialPropert
                                         Send Enquiry
                                     </button>
                                 </form>
+
+                                {contactList.length > 0 && (
+                                    <div className="mt-4 space-y-2">
+                                        {contactList.map((c, i) => (
+                                            <div key={i} className="flex items-center justify-between text-sm">
+                                                <span className="text-gray-200">{c.name || 'Contact'}</span>
+                                                {c.mobile && (
+                                                    <a href={`tel:${c.mobile}`} className="text-white font-semibold hover:underline">{c.mobile}</a>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
 
                                 <div className="flex gap-2">
                                     <a href="tel:9561477575" className="flex-1 bg-red-500 hover:bg-red-600 text-white py-2 rounded-lg flex items-center justify-center gap-2 font-semibold transition">
