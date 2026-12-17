@@ -182,16 +182,16 @@ export default function AddPlots() {
                 {/* Plot Details */}
                 <h2 className="text-xl font-semibold mt-4">Plot Details</h2>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <input name="plotDetails.areaSqYard" type="number" placeholder="Area (Sq Yard)" value={formData.plotDetails.areaSqYard} onChange={handleChange} className="border p-2 rounded w-full" />
-                    <input name="plotDetails.areaSqFt" type="number" placeholder="Area (Sq Ft)" value={formData.plotDetails.areaSqFt} onChange={handleChange} className="border p-2 rounded w-full" />
+                    <input name="plotDetails.areaSqYard" type="text" placeholder="Area (Sq Yard)" value={formData.plotDetails.areaSqYard} onChange={handleChange} className="border p-2 rounded w-full" />
+                    <input name="plotDetails.areaSqFt" type="text" placeholder="Area (Sq Ft)" value={formData.plotDetails.areaSqFt} onChange={handleChange} className="border p-2 rounded w-full" />
                     <input name="plotDetails.facing" placeholder="Facing" value={formData.plotDetails.facing} onChange={handleChange} className="border p-2 rounded w-full" />
                 </div>
 
                 {/* Price Details */}
                 <h2 className="text-xl font-semibold mt-4">Price Details</h2>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <input name="priceDetails.pricePerSqFt" type="number" placeholder="Price Per Sq Ft" value={formData.priceDetails.pricePerSqFt} onChange={handleChange} className="border p-2 rounded w-full" />
-                    <input name="priceDetails.totalPrice" type="number" placeholder="Total Price" value={formData.priceDetails.totalPrice} onChange={handleChange} className="border p-2 rounded w-full" />
+                    <input name="priceDetails.pricePerSqFt" type="text" placeholder="Price Per Sq Ft" value={formData.priceDetails.pricePerSqFt} onChange={handleChange} className="border p-2 rounded w-full" />
+                    <input name="priceDetails.totalPrice" type="text" placeholder="Total Price" value={formData.priceDetails.totalPrice} onChange={handleChange} className="border p-2 rounded w-full" />
                 </div>
 
                 {/* Other Details */}

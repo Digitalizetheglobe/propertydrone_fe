@@ -110,6 +110,7 @@ const MainHeader: React.FC = () => {
         { name: 'Services', href: '/our-services-real-estate-services' },
         { name: 'NRI Corner', href: '/nri-corner' },
         { name: 'Properties', href: '/luxe-properties' },
+        { name: 'Ready to Move In Properties', href: '/ready-to-move-in-properties' },
         { name: 'Plots', href: '/plots' },
     ];
 
@@ -207,6 +208,7 @@ const MainHeader: React.FC = () => {
                         <div className="space-y-3">
                             <Link href="/our-properties-in-pune" className="block text-gray-600 hover:text-[#172747] hover:font-semibold transition-colors" onClick={() => setIsPropertiesDropdownOpen(false)}>Residential</Link>
                             <Link href="/commercial-properties" className="block text-gray-600 hover:text-[#172747] hover:font-semibold transition-colors" onClick={() => setIsPropertiesDropdownOpen(false)}>Commercial Properties</Link>
+                            <Link href="/ready-to-move-in-properties" className="block text-gray-600 hover:text-[#172747] hover:font-semibold transition-colors" onClick={() => setIsPropertiesDropdownOpen(false)}>Ready to Move In Properties</Link>
                             <Link href="/plots" className="block text-gray-600 hover:text-[#172747] hover:font-semibold transition-colors" onClick={() => setIsPropertiesDropdownOpen(false)}>Plots</Link>
                         </div>
                     </div>

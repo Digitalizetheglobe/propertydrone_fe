@@ -69,7 +69,11 @@ export default function LayoutWithConditionalHeader({
     "/dashboard/testimonials",
     "/dashboard/user-properties",
     "/dashboard/webusers",
-    "/dashboard/youtube"
+    "/dashboard/youtube",
+    "/dashboard/gallery",
+    "/dashboard/ready-to-move-in",
+   
+    
   ];
   const shouldHideHeader = hideHeaderOn.includes(pathname);
 

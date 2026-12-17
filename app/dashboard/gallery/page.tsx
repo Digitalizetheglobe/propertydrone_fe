@@ -13,23 +13,36 @@ export default function GalleryManager() {
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     // Form state
+    const [editingId, setEditingId] = useState<number | null>(null);
     const [title, setTitle] = useState("");
     const [description, setDescription] = useState("");
     const [section, setSection] = useState("About Us");
+    const [existingImages, setExistingImages] = useState<any[]>([]);
     const [imageFiles, setImageFiles] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
 
-    const getGalleryImages = (item: any): string[] => {
-        const raw = item?.images;
-        let list: any[] = [];
-        if (Array.isArray(raw)) list = raw;
-        else if (typeof raw === 'string') list = raw.split(',');
+    const normalizeRawImages = (raw: any): any[] => {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (typeof raw === 'string') {
+            try {
+                const parsed = JSON.parse(raw);
+                if (Array.isArray(parsed)) return parsed.filter(Boolean);
+            } catch {
+                // fallback to comma-separated string
+            }
+            return raw.split(',').map(s => s.trim()).filter(Boolean);
+        }
+        return [];
+    };
 
-        return list.map(img => {
-            if (typeof img === 'string') return img.trim();
-            if (img && typeof img === 'object') return String(img.path || img.url || img.image || '').trim();
-            return '';
-        }).filter(Boolean);
+    const getImagePath = (img: any): string => {
+        if (typeof img === 'string') return img.trim();
+        if (img && typeof img === 'object') return String(img.path || img.url || img.image || '').trim();
+        return '';
+    };
+
+    const getGalleryImages = (item: any): string[] => {
+        return normalizeRawImages(item?.images).map(getImagePath).filter(Boolean);
     };
 
     const getFullImageUrl = (image: string): string => {
@@ -69,10 +82,40 @@ export default function GalleryManager() {
         setImagePreviews(prev => prev.filter((_, i) => i !== index));
     };
 
+    const removeExistingImage = (index: number) => {
+        setExistingImages(prev => prev.filter((_, i) => i !== index));
+    };
+
+    const resetForm = () => {
+        setEditingId(null);
+        setTitle("");
+        setDescription("");
+        setSection("About Us");
+        setExistingImages([]);
+        setImageFiles([]);
+        setImagePreviews([]);
+    };
+
+    const handleEdit = (item: any) => {
+        setEditingId(item.id);
+        setTitle(item.title || "");
+        setDescription(item.description || "");
+        setSection(item.section || "About Us");
+        setExistingImages(normalizeRawImages(item.images));
+        setImageFiles([]);
+        setImagePreviews([]);
+        setMessage("");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
-        if (imageFiles.length === 0) {
+        if (editingId === null && imageFiles.length === 0) {
             setMessage("Please select at least one image");
+            return;
+        }
+        if (editingId !== null && existingImages.length === 0 && imageFiles.length === 0) {
+            setMessage("Please keep or select at least one image");
             return;
         }
 
@@ -84,20 +127,27 @@ export default function GalleryManager() {
             formData.append("title", title);
             formData.append("description", description);
             formData.append("section", section);
+            if (editingId !== null) {
+                formData.append("images", JSON.stringify(existingImages));
+            }
             imageFiles.forEach(file => formData.append("galleryImages", file));
 
-            await axios.post(`${API_BASE}/api/gallery`, formData, {
-                headers: { "Content-Type": "multipart/form-data" }
-            });
+            if (editingId !== null) {
+                await axios.put(`${API_BASE}/api/gallery/${editingId}`, formData, {
+                    headers: { "Content-Type": "multipart/form-data" }
+                });
+                setMessage("Gallery updated successfully!");
+            } else {
+                await axios.post(`${API_BASE}/api/gallery`, formData, {
+                    headers: { "Content-Type": "multipart/form-data" }
+                });
+                setMessage("Gallery images added successfully!");
+            }
 
-            setMessage("Gallery images added successfully!");
-            setTitle("");
-            setDescription("");
-            setImageFiles([]);
-            setImagePreviews([]);
+            resetForm();
             fetchGalleries();
         } catch (err: any) {
-            setMessage(err.response?.data?.message || "Error adding gallery images");
+            setMessage(err.response?.data?.message || (editingId !== null ? "Error updating gallery" : "Error adding gallery images"));
         } finally {
             setIsSubmitting(false);
         }
@@ -108,6 +158,9 @@ export default function GalleryManager() {
         try {
             await axios.delete(`${API_BASE}/api/gallery/${id}`);
             setGalleries(prev => prev.filter(g => g.id !== id));
+            if (editingId === id) {
+                resetForm();
+            }
         } catch (err: any) {
             alert("Failed to delete gallery: " + err.message);
         }
@@ -125,9 +178,22 @@ export default function GalleryManager() {
                 </div>
             )}
 
-            {/* Add Gallery Form */}
+            {/* Add / Edit Gallery Form */}
             <form onSubmit={handleSubmit} className="bg-white shadow-md rounded-lg p-6 space-y-4">
-                <h2 className="text-xl font-semibold">Add Gallery Images</h2>
+                <div className="flex items-center justify-between">
+                    <h2 className="text-xl font-semibold">
+                        {editingId !== null ? "Edit Gallery" : "Add Gallery Images"}
+                    </h2>
+                    {editingId !== null && (
+                        <button
+                            type="button"
+                            onClick={resetForm}
+                            className="text-sm text-gray-600 hover:text-gray-900 underline"
+                        >
+                            Cancel Edit
+                        </button>
+                    )}
+                </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <input
@@ -152,6 +218,31 @@ export default function GalleryManager() {
                     className="border p-2 rounded w-full"
                     rows={2}
                 />
+
+                {/* Existing image previews when editing */}
+                {editingId !== null && existingImages.length > 0 && (
+                    <div className="space-y-2">
+                        <p className="text-sm font-medium text-gray-700">Existing Images:</p>
+                        <div className="flex flex-wrap gap-4">
+                            {existingImages.map((img, index) => {
+                                const imgPath = getImagePath(img);
+                                if (!imgPath) return null;
+                                return (
+                                    <div key={index} className="relative w-24 h-24">
+                                        <img src={getFullImageUrl(imgPath)} alt={`Existing ${index + 1}`} className="w-full h-full object-cover rounded border" />
+                                        <button
+                                            type="button"
+                                            onClick={() => removeExistingImage(index)}
+                                            className="absolute -top-2 -right-2 bg-red-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs"
+                                        >
+                                            x
+                                        </button>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </div>
+                )}
 
                 {/* Image previews */}
                 {imagePreviews.length > 0 && (
@@ -179,13 +270,26 @@ export default function GalleryManager() {
                     className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
                 />
 
-                <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="bg-[#172747] text-white px-6 py-3 rounded hover:bg-opacity-90 w-full font-semibold"
-                >
-                    {isSubmitting ? "Uploading..." : "Add Images to Gallery"}
-                </button>
+                <div className="flex gap-3">
+                    <button
+                        type="submit"
+                        disabled={isSubmitting}
+                        className="bg-[#172747] text-white px-6 py-3 rounded hover:bg-opacity-90 w-full font-semibold"
+                    >
+                        {isSubmitting
+                            ? (editingId !== null ? "Updating..." : "Uploading...")
+                            : (editingId !== null ? "Update Gallery" : "Add Images to Gallery")}
+                    </button>
+                    {editingId !== null && (
+                        <button
+                            type="button"
+                            onClick={resetForm}
+                            className="bg-gray-200 text-gray-800 px-6 py-3 rounded hover:bg-gray-300 font-semibold whitespace-nowrap"
+                        >
+                            Cancel
+                        </button>
+                    )}
+                </div>
             </form>
 
             {/* Existing Galleries */}
@@ -207,12 +311,22 @@ export default function GalleryManager() {
                                     </p>
                                     {item.description && <p className="text-sm text-gray-600 mt-1">{item.description}</p>}
                                 </div>
-                                <button
-                                    onClick={() => handleDelete(item.id)}
-                                    className="text-red-600 hover:text-red-800 text-sm font-medium"
-                                >
-                                    Delete
-                                </button>
+                                <div className="flex items-center gap-4">
+                                    <button
+                                        type="button"
+                                        onClick={() => handleEdit(item)}
+                                        className="text-blue-600 hover:text-blue-800 text-sm font-medium"
+                                    >
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => handleDelete(item.id)}
+                                        className="text-red-600 hover:text-red-800 text-sm font-medium"
+                                    >
+                                        Delete
+                                    </button>
+                                </div>
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">

@@ -53,6 +53,7 @@ const sections = [
   { name: "All Plots", path: "/dashboard/showallplots", icon: faBuilding },
   { name: "Add Commercial", path: "/dashboard/add-commercial-properties", icon: faFileCirclePlus },
   { name: "All Commercial", path: "/dashboard/showallcommercial-properties", icon: faBuilding },
+  { name: "Ready to Move In", path: "/dashboard/ready-to-move-in", icon: faBuildingCircleArrowRight },
 ];
 
 
