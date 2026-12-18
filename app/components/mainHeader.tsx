@@ -110,7 +110,7 @@ const MainHeader: React.FC = () => {
         { name: 'Services', href: '/our-services-real-estate-services' },
         { name: 'NRI Corner', href: '/nri-corner' },
         { name: 'Properties', href: '/luxe-properties' },
-        { name: 'Ready to Move In Properties', href: '/ready-to-move-in-properties' },
+        { name: 'Ready to Move In ', href: '/ready-to-move-in-properties' },
         { name: 'Plots', href: '/plots' },
     ];
 
@@ -514,7 +514,7 @@ const MainHeader: React.FC = () => {
                                             onMouseLeave={() => setIsProfileDropdownOpen(false)}
                                         >
                                             <div className="flex items-center gap-2 bg-gray-100 text-[#172747] px-6 py-2 rounded-xl shadow-sm font-bold hover:bg-gray-200 transition-all text-sm cursor-pointer">
-                                                <User className="w-4 h-4" /> <span>Profile</span>
+                                                <User className="w-4 h-4" /> 
                                             </div>
                                             {isProfileDropdownOpen && renderProfileDropdown()}
                                         </div>
